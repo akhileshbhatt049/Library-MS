@@ -1,12 +1,13 @@
 <?php
+$currentPage = basename($_SERVER['SCRIPT_NAME']);
 // Fetch avatar for navbar — only if $conn is available and user is logged in
 $_navbar_avatar = null;
 if (isset($conn) && isLoggedIn()) {
-  $nav_av = $conn->prepare("SELECT profile_image FROM Accounts WHERE user_id = ? LIMIT 1");
-  $nav_av->bind_param('s', $_SESSION['user_id']);
-  $nav_av->execute();
-  $_navbar_avatar = $nav_av->get_result()->fetch_assoc()['profile_image'] ?? null;
-  $nav_av->close();
+    $nav_av = $conn->prepare("SELECT profile_image FROM Accounts WHERE user_id = ? LIMIT 1");
+    $nav_av->bind_param('s', $_SESSION['user_id']);
+    $nav_av->execute();
+    $_navbar_avatar = $nav_av->get_result()->fetch_assoc()['profile_image'] ?? null;
+    $nav_av->close();
 }
 $_navbar_initials = strtoupper(mb_substr(currentUserName(), 0, 1));
 ?>
@@ -20,16 +21,36 @@ $_navbar_initials = strtoupper(mb_substr(currentUserName(), 0, 1));
             <span>LibraryMS</span>
         </a>
         <div class="navbar-links" id="navbar-links">
-            <a href="/PHP_programs/Library-MS/Home.php" class="nav-link">Home</a>
-            <a href="/PHP_programs/Library-MS/BorrowBooks.php" class="nav-link">Borrow Books</a>
-            <a href="/PHP_programs/Library-MS/Syllabus.php" class="nav-link">Syllabus</a>
-            <a href="/PHP_programs/Library-MS/RequestBook.php" class="nav-link">Request Book</a>
-            <a href="/PHP_programs/Library-MS/Contact.php" class="nav-link">Contact</a>
+
+            <a href="/PHP_programs/Library-MS/Home.php"
+                class="nav-link <?= $currentPage === 'Home.php' ? 'active' : '' ?>">
+                Home
+            </a>
+
+            <a href="/PHP_programs/Library-MS/BorrowBooks.php"
+                class="nav-link <?= $currentPage === 'BorrowBooks.php' ? 'active' : '' ?>">
+                Borrow Books
+            </a>
+
+            <a href="/PHP_programs/Library-MS/Syllabus.php"
+                class="nav-link <?= $currentPage === 'Syllabus.php' ? 'active' : '' ?>">
+                Syllabus
+            </a>
+
+            <a href="/PHP_programs/Library-MS/RequestBook.php"
+                class="nav-link <?= $currentPage === 'RequestBook.php' ? 'active' : '' ?>">
+                Request Book
+            </a>
+
+            <a href="/PHP_programs/Library-MS/Contact.php"
+                class="nav-link <?= $currentPage === 'Contact.php' ? 'active' : '' ?>">
+                Contact
+            </a>
+
         </div>
         <div class="navbar-actions">
             <!-- Notification Bell -->
-            <a href="/PHP_programs/Library-MS/Notifications.php" class="notification-bell"
-                title="Notifications">
+            <a href="/PHP_programs/Library-MS/Notifications.php" class="notification-bell" title="Notifications">
                 <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
                     stroke-linecap="round" stroke-linejoin="round">
                     <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9" />
@@ -57,10 +78,10 @@ $_navbar_initials = strtoupper(mb_substr(currentUserName(), 0, 1));
                 <button class="user-menu-trigger" type="button" aria-label="Account">
                     <div class="user-avatar">
                         <?php if (!empty($account['profile_image'])): ?>
-                        <img src="/PHP_Programs/Library-MS/Assets/uploads/avatars/<?= e($account['profile_image']) ?>"
-                            alt="<?= e(currentUserName()) ?>">
+                            <img src="/PHP_Programs/Library-MS/Assets/uploads/avatars/<?= e($account['profile_image']) ?>"
+                                alt="<?= e(currentUserName()) ?>">
                         <?php else: ?>
-                        <?= e(strtoupper(substr(currentUserName(), 0, 1))) ?>
+                            <?= e(strtoupper(substr(currentUserName(), 0, 1))) ?>
                         <?php endif; ?>
                     </div>
                 </button>
@@ -87,3 +108,57 @@ $_navbar_initials = strtoupper(mb_substr(currentUserName(), 0, 1));
         </div>
     </div>
 </nav>
+
+
+<?php if ($currentPage === 'Syllabus.php'): ?>
+    <script src="/PHP_programs/Library-MS/Assets/JS/global.js"></script>
+<?php endif; ?>
+
+
+<?php if (basename($_SERVER['SCRIPT_NAME']) === 'Syllabus.php'): ?>
+
+    <script>
+        (function () {
+
+            const root = document.documentElement;
+            const button = document.getElementById('theme-toggle');
+            const icon = document.getElementById('theme-icon');
+            const THEME_KEY = 'lms-theme';
+
+            // Apply saved theme
+            function applyTheme(theme) {
+
+                root.setAttribute('data-theme', theme);
+
+                localStorage.setItem(THEME_KEY, theme);
+
+                if (icon) {
+                    icon.innerHTML = theme === 'dark'
+                        ? '<circle cx="12" cy="12" r="5"/><line x1="12" y1="1" x2="12" y2="3"/><line x1="12" y1="21" x2="12" y2="23"/><line x1="1" y1="12" x2="3" y2="12"/><line x1="21" y1="12" x2="23" y2="12"/><line x1="4.22" y1="4.22" x2="5.64" y2="5.64"/><line x1="18.36" y1="18.36" x2="19.78" y2="19.78"/>'
+                        : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
+                }
+            }
+
+            // Load saved preference
+            applyTheme(localStorage.getItem(THEME_KEY) || 'light');
+
+            // Directly handle the theme button
+            if (button) {
+
+                button.addEventListener('click', function (event) {
+
+                    event.preventDefault();
+                    event.stopImmediatePropagation();
+
+                    const current = root.getAttribute('data-theme');
+
+                    applyTheme(current === 'dark' ? 'light' : 'dark');
+
+                });
+
+            }
+
+        })();
+    </script>
+
+<?php endif; ?>

@@ -56,23 +56,6 @@ $stmt->execute();
 $book_requests = $stmt->get_result();
 $stmt->close();
 
-// ── Notifications (correct: user_id VARCHAR, bind 's') ────────
-$stmt = $conn->prepare(
-    "SELECT id, title, message, is_read, created_at
-     FROM Notifications WHERE user_id = ? ORDER BY created_at ASC LIMIT 15"
-);
-$stmt->bind_param('s', $userId);
-$stmt->execute();
-$notifications = $stmt->get_result();
-$stmt->close();
-
-// Unread count
-$unc = $conn->prepare("SELECT COUNT(*) FROM Notifications WHERE user_id = ? AND is_read = 0");
-$unc->bind_param('s', $userId);
-$unc->execute();
-$unread_count = (int) $unc->get_result()->fetch_row()[0];
-$unc->close();
-
 // Avatar URL helper
 $avatarUrl = $account['profile_image']
     ? '/PHP_programs/Library-MS/Assets/uploads/avatars/' . $account['profile_image']
@@ -147,10 +130,22 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
 
         <!-- Tabs -->
         <div style="display:flex;gap:.4rem;margin-bottom:1rem;border-bottom:2px solid var(--border);padding-bottom:0;">
-            <?php $tabs = [['borrow-history', 'Borrow History'], ['book-requests', 'Book Requests'], ['notifications-tab', 'Notifications ' . ($unread_count > 0 ? "({$unread_count})" : '')]]; ?>
+            <?php $tabs = [['borrow-history', 'Borrow History'], ['book-requests', 'Book Requests']]; ?>
             <?php foreach ($tabs as $i => [$id, $label]): ?>
-                <button class="tab-btn<?= $i === 0 ? ' active' : '' ?>" data-tab="<?= $id ?>"
-                    style="padding:.6rem 1.1rem;border:none;background:none;cursor:pointer;font-weight:500;color:var(--text-muted);border-bottom:3px solid transparent;margin-bottom:-2px;"><?= $label ?></button>
+                <?php $isActive = ($i === 0); ?>
+
+                <button class="tab-btn<?= $isActive ? ' active' : '' ?>" data-tab="<?= $id ?>" style="
+            padding:.6rem 1.1rem;
+            border:none;
+            background:none;
+            cursor:pointer;
+            font-weight:500;
+            color:<?= $isActive ? 'var(--primary)' : 'var(--text-muted)' ?>;
+            border-bottom:3px solid <?= $isActive ? 'var(--primary)' : 'transparent' ?>;
+            margin-bottom:-2px;
+        ">
+                    <?= $label ?>
+                </button>
             <?php endforeach; ?>
         </div>
 
@@ -168,7 +163,6 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
                                 <th>Borrow Date</th>
                                 <th>Return Date</th>
                                 <th>Time Left</th>
-                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -179,10 +173,21 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
                                 <tr class="<?= $overdue ? 'row-overdue' : '' ?>">
                                     <td data-label="Book"><?= e($row['BookName']) ?></td>
                                     <td data-label="Author"><?= e($row['Author']) ?></td>
-                                    <td data-label="Status"><span
-                                            class="badge <?= $statusMap[$row['Status']] ?? 'badge-pending' ?>"><?= e($row['Status']) ?></span>
-                                        <?php if ($row['RejectReason']): ?><br><small
-                                                style="color:var(--text-muted);"><?= e($row['RejectReason']) ?></small><?php endif; ?>
+                                    <td data-label="Status">
+                                        <?php
+                                            $rejectReason = trim($row['RejectReason'] ?? '');
+                                        ?>
+
+                                        <span
+                                            class="badge <?= $statusMap[$row['Status']] ?? 'badge-pending' ?>"
+                                            <?php if ($row['Status'] === 'Rejected' && $rejectReason !== ''): ?>
+                                                data-rejection-reason="<?= e($rejectReason) ?>"
+                                                style="cursor: help;"
+                                            <?php endif; ?>
+                                        >
+                                            <?= e($row['Status']) ?>
+                                        </span>
+
                                     </td>
                                     <td data-label="Borrow Date">
                                         <?= $row['BorrowDate'] ? date('M j, Y', strtotime($row['BorrowDate'])) : '—' ?>
@@ -203,17 +208,6 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
                                         ?>
                                     </td>
 
-                                    <!-- cancel button -->
-                                    <td data-label="Action">
-                                        <?php if ($row['Status'] === 'Pending'): ?>
-                                            <button type="button" class="btn btn-danger btn-sm"
-                                                onclick="cancelBorrowRequestFromProfile(<?= (int) $row['id'] ?>)">
-                                                Cancel Request
-                                            </button>
-                                        <?php else: ?>
-                                            —
-                                        <?php endif; ?>
-                                    </td>
                                 </tr>
                             <?php endwhile; ?>
                         </tbody>
@@ -249,7 +243,6 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
                                 <th>Author</th>
                                 <th>Status</th>
                                 <th>Requested</th>
-                                <th>Action</th>
                             </tr>
                         </thead>
                         <tbody>
@@ -261,16 +254,7 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
                                             class="badge <?= $statusMap[$row['Status']] ?? 'badge-pending' ?>"><?= e($row['Status']) ?></span>
                                     </td>
                                     <td data-label="Requested"><?= date('M j, Y', strtotime($row['created_at'])) ?></td>
-                                    <td data-label="Action">
-                                        <?php if ($row['Status'] === 'Pending'): ?>
-                                            <button type="button" class="btn btn-danger btn-sm"
-                                                onclick="cancelBookRequestFromProfile(<?= (int) $row['id'] ?>)">
-                                                Cancel Request
-                                            </button>
-                                        <?php else: ?>
-                                            —
-                                        <?php endif; ?>
-                                    </td>
+                                    
                                 </tr>
                             <?php endwhile; ?>
                         </tbody>
@@ -284,43 +268,6 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
                 </div>
             <?php endif; ?>
         </div>
-
-        <!-- Notifications Tab -->
-        <div class="tab-content card" id="notifications-tab" style="display:none;">
-            <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:1rem;">
-                <h3 style="margin:0;">Notifications</h3>
-                <?php if ($unread_count > 0): ?>
-                    <button onclick="markAllRead()" class="btn btn-secondary btn-sm">Mark All Read</button>
-                <?php endif; ?>
-            </div>
-            <?php if ($notifications->num_rows > 0):
-                while ($n = $notifications->fetch_assoc()): ?>
-                    <div class="notif-item<?= !$n['is_read'] ? ' unread' : '' ?>" id="notif-<?= (int) $n['id'] ?>"
-                        style="display:flex;gap:.85rem;padding:.9rem;border-radius:var(--radius-sm);margin-bottom:.5rem;background:<?= !$n['is_read'] ? 'var(--surface-alt)' : 'transparent' ?>;border:1px solid var(--border);">
-                        <div
-                            style="flex-shrink:0;width:8px;height:8px;border-radius:50%;background:<?= !$n['is_read'] ? 'var(--primary)' : 'transparent' ?>;margin-top:.5rem;">
-                        </div>
-                        <div style="flex:1;">
-                            <h4 style="margin:0 0 .2rem;font-size:.9rem;"><?= e($n['title']) ?></h4>
-                            <p style="color:var(--text-muted);font-size:.85rem;margin:0 0 .35rem;"><?= e($n['message']) ?></p>
-                            <span style="font-size:.75rem;color:var(--text-muted);"><?= timeAgo($n['created_at']) ?></span>
-                        </div>
-                        <?php if (!$n['is_read']): ?>
-                            <button onclick="markRead(<?= (int) $n['id'] ?>)"
-                                style="background:none;border:none;color:var(--primary);font-size:.78rem;cursor:pointer;flex-shrink:0;"
-                                title="Mark as read">✓</button>
-                        <?php endif; ?>
-                    </div>
-                <?php endwhile;
-            else: ?>
-                <div class="empty-state">
-                    <div style="font-size:3rem;">🔔</div>
-                    <h3>No notifications</h3>
-                    <p>You're all caught up!</p>
-                </div>
-            <?php endif; ?>
-        </div>
-
     </div>
 
     <!-- Change Password Modal -->
@@ -431,63 +378,7 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
                     btn.textContent = 'Update Password';
                 });
         });
-
-        // ── Notifications ─────────────────────────────────────────────
-        function markRead(id) {
-            postJSON('/PHP_programs/Library-MS/PHP/Notifications.php', {
-                action: 'mark_read',
-                id
-            })
-                .then(r => {
-                    if (r.success) {
-                        const el = document.getElementById('notif-' + id);
-                        if (el) {
-                            el.style.background = 'transparent';
-                            el.querySelector('.mark-read-btn')?.remove();
-                            el.querySelector('div:first-child').style.background = 'transparent';
-                        }
-                    }
-                });
-        }
-
-        function markAllRead() {
-            postJSON('/PHP_programs/Library-MS/PHP/Notifications.php', {
-                action: 'mark_all'
-            })
-                .then(r => {
-                    if (r.success) {
-                        toast('All marked as read', 'success', 7000);
-                        setTimeout(() => location.reload(), 1200);
-                    }
-                });
-        }
-
-        // Cancel borrow request from profile
-        function cancelBorrowRequestFromProfile(id) {
-
-            if (!confirm('Are you sure you want to cancel this request?')) {
-                return;
-            }
-
-            const formData = new FormData();
-            formData.append('action', 'cancel');
-            formData.append('request_id', id);
-
-            postForm('/PHP_programs/Library-MS/PHP/BorrowRequest.php', formData)
-                .then(response => {
-                    if (response.success) {
-                        toast(response.message, 'success', 7000);
-                        setTimeout(() => location.reload(), 1000);
-                    } else {
-                        toast(response.message, 'error', 7000);
-                    }
-                })
-                .catch(error => {
-                    console.error(error);
-                    toast('Unable to cancel request.', 'error', 7000);
-                });
-        }
-
+    
         // cancel book request from the profile
         function cancelBookRequestFromProfile(id) {
             if (!confirm('Are you sure you want to cancel this book request?')) {
@@ -512,6 +403,70 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
                     toast('Unable to cancel request.', 'error', 7000);
                 });
         }
+
+        // Rejection reason tooltip
+        (function () {
+
+            const tooltip = document.createElement('div');
+
+            Object.assign(tooltip.style, {
+                position: 'fixed',
+                display: 'none',
+                maxWidth: '320px',
+                padding: '10px 14px',
+                background: '#1f2937',
+                color: '#ffffff',
+                fontSize: '13px',
+                lineHeight: '1.5',
+                borderRadius: '6px',
+                boxShadow: '0 4px 12px rgba(0,0,0,0.2)',
+                zIndex: '999999',
+                pointerEvents: 'none',
+                whiteSpace: 'normal'
+            });
+
+            document.body.appendChild(tooltip);
+
+            document.querySelectorAll('[data-rejection-reason]')
+                .forEach(function (badge) {
+
+                    badge.addEventListener('mouseenter', function (event) {
+
+                        tooltip.textContent = badge.dataset.rejectionReason;
+
+                        tooltip.style.display = 'block';
+
+                        positionTooltip(event);
+                    });
+
+                    badge.addEventListener('mousemove', positionTooltip);
+
+                    badge.addEventListener('mouseleave', function () {
+                        tooltip.style.display = 'none';
+                    });
+
+                });
+
+            function positionTooltip(event) {
+
+                let left = event.clientX + 14;
+                let top = event.clientY + 14;
+
+                const rect = tooltip.getBoundingClientRect();
+
+                if (left + rect.width > window.innerWidth - 8) {
+                    left = event.clientX - rect.width - 14;
+                }
+
+                if (top + rect.height > window.innerHeight - 8) {
+                    top = event.clientY - rect.height - 14;
+                }
+
+                tooltip.style.left = Math.max(8, left) + 'px';
+                tooltip.style.top = Math.max(8, top) + 'px';
+            }
+
+        })();
     </script>
 </body>
 

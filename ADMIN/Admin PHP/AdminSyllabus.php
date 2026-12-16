@@ -19,14 +19,20 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 
 requireCSRF();
 
-$conn   = getDB();
+$conn = getDB();
 $action = trim($_POST['action'] ?? '');
 $userId = currentUserId();
 
+
+// Absolute path to syllabus upload directory
+$syllabusDir = dirname(__DIR__)
+    . DIRECTORY_SEPARATOR . 'uploads'
+    . DIRECTORY_SEPARATOR . 'syllabus';
+
 // ── UPLOAD SYLLABUS ──────────────────────────────────────────
 if ($action === 'upload') {
-    $courseName  = trim($_POST['Course_Name']  ?? '');
-    $semester    = trim($_POST['Semester']     ?? '');
+    $courseName = trim($_POST['Course_Name'] ?? '');
+    $semester = trim($_POST['Semester'] ?? '');
     $subjectName = trim($_POST['Subject_Name'] ?? '');
 
     if (!$courseName || !$semester || !$subjectName) {
@@ -38,12 +44,11 @@ if ($action === 'upload') {
     }
 
     try {
-        $uploadDir = $_SERVER['DOCUMENT_ROOT'] . '/PHP_programs/Library-MS/ADMIN/uploads/syllabus/';
-        $filename  = handleUpload(
+        $filename = handleUpload(
             $_FILES['pdf'],
-            $uploadDir,
+            $syllabusDir,
             ['application/pdf'],
-            20 * 1024 * 1024 // 20 MB
+            20 * 1024 * 1024
         );
     } catch (RuntimeException $e) {
         jsonError('PDF upload failed: ' . $e->getMessage());
@@ -62,8 +67,10 @@ if ($action === 'upload') {
     } else {
         $stmt->close();
         // Clean up orphaned upload on DB failure
-        $fullPath = $_SERVER['DOCUMENT_ROOT'] . '/PHP_programs/Library-MS/ADMIN/uploads/syllabus/' . $filename;
-        if (is_file($fullPath)) { @unlink($fullPath); }
+        $fullPath = $syllabusDir . DIRECTORY_SEPARATOR . basename($filename);
+        if (is_file($fullPath)) {
+            @unlink($fullPath);
+        }
         jsonError('Failed to save syllabus record');
     }
 }
@@ -71,7 +78,9 @@ if ($action === 'upload') {
 // ── DELETE SYLLABUS ──────────────────────────────────────────
 elseif ($action === 'delete') {
     $id = (int) ($_POST['id'] ?? 0);
-    if (!$id) { jsonError('Invalid ID'); }
+    if (!$id) {
+        jsonError('Invalid ID');
+    }
 
     // Fetch record first (prepared, no injection)
     $fetch = $conn->prepare("SELECT Course_PDF, Subject_Name FROM ADMIN_SYLLABUS WHERE id = ? LIMIT 1");
@@ -80,7 +89,9 @@ elseif ($action === 'delete') {
     $row = $fetch->get_result()->fetch_assoc();
     $fetch->close();
 
-    if (!$row) { jsonError('Syllabus record not found', 404); }
+    if (!$row) {
+        jsonError('Syllabus record not found', 404);
+    }
 
     $del = $conn->prepare("DELETE FROM ADMIN_SYLLABUS WHERE id = ? LIMIT 1");
     $del->bind_param('i', $id);
@@ -88,16 +99,17 @@ elseif ($action === 'delete') {
     if ($del->execute()) {
         $del->close();
         // Delete the PDF file from disk
-        $pdfPath = $_SERVER['DOCUMENT_ROOT'] . '/PHP_programs/Library-MS/ADMIN/uploads/syllabus/' . $row['Course_PDF'];
-        if (is_file($pdfPath)) { @unlink($pdfPath); }
+        $pdfPath = $syllabusDir . DIRECTORY_SEPARATOR
+            . basename($row['Course_PDF']);
+        if (is_file($pdfPath)) {
+            @unlink($pdfPath);
+        }
         logActivity($conn, $userId, "Deleted syllabus: {$row['Subject_Name']}", 'ADMIN_SYLLABUS', $id);
         jsonSuccess('Syllabus deleted successfully');
     } else {
         $del->close();
         jsonError('Failed to delete syllabus record');
     }
-}
-
-else {
+} else {
     jsonError('Unknown action');
 }
