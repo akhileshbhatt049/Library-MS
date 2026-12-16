@@ -20,18 +20,24 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 // CSRF from multipart POST
 requireCSRF();
 
-$conn   = getDB();
+$conn = getDB();
 $action = trim($_POST['action'] ?? '');
 $userId = currentUserId();
 
+// Absolute path to the book cover upload directory
+$bookCoverDir = dirname(__DIR__, 2)
+    . DIRECTORY_SEPARATOR . 'Assets'
+    . DIRECTORY_SEPARATOR . 'uploads'
+    . DIRECTORY_SEPARATOR . 'books';
+
 // ── ADD BOOK ──────────────────────────────────────────────────
 if ($action === 'add') {
-    $bookName = trim($_POST['BookName']     ?? '');
-    $author   = trim($_POST['Author']       ?? '');
-    $isbn     = trim($_POST['ISBN']         ?? '');
-    $category = trim($_POST['Category']     ?? 'General');
-    $ASC     = trim($_POST['description']  ?? '');
-    $copies   = max(1, (int) ($_POST['TotalCopies'] ?? 1));
+    $bookName = trim($_POST['BookName'] ?? '');
+    $author = trim($_POST['Author'] ?? '');
+    $isbn = trim($_POST['ISBN'] ?? '');
+    $category = trim($_POST['Category'] ?? 'General');
+    $ASC = trim($_POST['description'] ?? '');
+    $copies = max(1, (int) ($_POST['TotalCopies'] ?? 1));
 
     if (!$bookName || !$author || !$isbn) {
         jsonError('Book Name, Author, and ISBN are required');
@@ -39,16 +45,21 @@ if ($action === 'add') {
 
     // Handle cover image upload
     $cover = null;
-    if (isset($_FILES['CoverImage']) && $_FILES['CoverImage']['error'] === UPLOAD_ERR_OK) {
+
+    if (
+        isset($_FILES['CoverImage']) &&
+        $_FILES['CoverImage']['error'] !== UPLOAD_ERR_NO_FILE
+    ) {
         try {
-            $uploadDir = $_SERVER['DOCUMENT_ROOT'] . '/PHP_programs/Library-MS/Assets/uploads/books/';
-            $filename  = handleUpload(
+            $filename = handleUpload(
                 $_FILES['CoverImage'],
-                $uploadDir,
+                $bookCoverDir,
                 ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
-                2 * 1024 * 1024 // 2 MB
+                2 * 1024 * 1024
             );
+
             $cover = $filename;
+
         } catch (RuntimeException $e) {
             jsonError('Image upload failed: ' . $e->getMessage());
         }
@@ -83,13 +94,13 @@ if ($action === 'add') {
 
 // ── EDIT BOOK ────────────────────────────────────────────────
 elseif ($action === 'edit') {
-    $id       = (int) ($_POST['id']          ?? 0);
-    $bookName = trim($_POST['BookName']       ?? '');
-    $author   = trim($_POST['Author']         ?? '');
-    $isbn     = trim($_POST['ISBN']           ?? '');
-    $category = trim($_POST['Category']       ?? 'General');
-    $ASC     = trim($_POST['description']    ?? '');
-    $copies   = max(1, (int) ($_POST['TotalCopies'] ?? 1));
+    $id = (int) ($_POST['id'] ?? 0);
+    $bookName = trim($_POST['BookName'] ?? '');
+    $author = trim($_POST['Author'] ?? '');
+    $isbn = trim($_POST['ISBN'] ?? '');
+    $category = trim($_POST['Category'] ?? 'General');
+    $ASC = trim($_POST['description'] ?? '');
+    $copies = max(1, (int) ($_POST['TotalCopies'] ?? 1));
 
     if (!$id || !$bookName || !$author || !$isbn) {
         jsonError('Missing required fields');
@@ -101,29 +112,41 @@ elseif ($action === 'edit') {
     $cur->execute();
     $row = $cur->get_result()->fetch_assoc();
     $cur->close();
-    if (!$row) { jsonError('Book not found', 404); }
+    if (!$row) {
+        jsonError('Book not found', 404);
+    }
 
     // Recalculate AvailableCopies proportionally
-    $borrowed  = $row['TotalCopies'] - $row['AvailableCopies'];
+    $borrowed = $row['TotalCopies'] - $row['AvailableCopies'];
     $available = max(0, $copies - $borrowed);
 
     // Handle optional cover re-upload
     $cover = $row['CoverImage'];
-    if (isset($_FILES['CoverImage']) && $_FILES['CoverImage']['error'] === UPLOAD_ERR_OK) {
+
+    if (
+        isset($_FILES['CoverImage']) &&
+        $_FILES['CoverImage']['error'] !== UPLOAD_ERR_NO_FILE
+    ) {
         try {
-            $uploadDir = $_SERVER['DOCUMENT_ROOT'] . '/PHP_programs/Library-MS/Assets/uploads/books/';
-            $filename  = handleUpload(
+            $filename = handleUpload(
                 $_FILES['CoverImage'],
-                $uploadDir,
+                $bookCoverDir,
                 ['image/jpeg', 'image/png', 'image/webp', 'image/gif'],
                 2 * 1024 * 1024
             );
-            // Delete old image
-            if ($row['CoverImage']) {
-                $oldPath = $_SERVER['DOCUMENT_ROOT'] . '/PHP_programs/Library-MS/Assets/uploads/books/' . $row['CoverImage'];
-                if (is_file($oldPath)) { @unlink($oldPath); }
+
+            // Delete old image after successful upload
+            if (!empty($row['CoverImage'])) {
+                $oldPath = $bookCoverDir . DIRECTORY_SEPARATOR
+                    . basename($row['CoverImage']);
+
+                if (is_file($oldPath)) {
+                    unlink($oldPath);
+                }
             }
+
             $cover = $filename;
+
         } catch (RuntimeException $e) {
             jsonError('Image upload failed: ' . $e->getMessage());
         }
@@ -149,7 +172,9 @@ elseif ($action === 'edit') {
 // ── ARCHIVE / RESTORE ────────────────────────────────────────
 elseif ($action === 'archive') {
     $id = (int) ($_POST['id'] ?? 0);
-    if (!$id) { jsonError('Invalid book ID'); }
+    if (!$id) {
+        jsonError('Invalid book ID');
+    }
 
     $stmt = $conn->prepare(
         "UPDATE ManageBooksAdmin SET is_archived = NOT is_archived WHERE id = ? LIMIT 1"
@@ -168,7 +193,9 @@ elseif ($action === 'archive') {
 // ── DELETE BOOK ──────────────────────────────────────────────
 elseif ($action === 'delete') {
     $id = (int) ($_POST['id'] ?? 0);
-    if (!$id) { jsonError('Invalid book ID'); }
+    if (!$id) {
+        jsonError('Invalid book ID');
+    }
 
     // Fetch cover image to delete from disk
     $cur = $conn->prepare("SELECT BookName, CoverImage FROM ManageBooksAdmin WHERE id = ? LIMIT 1");
@@ -176,7 +203,9 @@ elseif ($action === 'delete') {
     $cur->execute();
     $row = $cur->get_result()->fetch_assoc();
     $cur->close();
-    if (!$row) { jsonError('Book not found', 404); }
+    if (!$row) {
+        jsonError('Book not found', 404);
+    }
 
     $stmt = $conn->prepare("DELETE FROM ManageBooksAdmin WHERE id = ? LIMIT 1");
     $stmt->bind_param('i', $id);
@@ -184,8 +213,11 @@ elseif ($action === 'delete') {
         $stmt->close();
         // Remove cover file
         if ($row['CoverImage']) {
-            $imgPath = $_SERVER['DOCUMENT_ROOT'] . '/PHP_programs/Library-MS/Assets/uploads/books/' . $row['CoverImage'];
-            if (is_file($imgPath)) { @unlink($imgPath); }
+            $imgPath = $bookCoverDir . DIRECTORY_SEPARATOR
+                . basename($row['CoverImage']);
+            if (is_file($imgPath)) {
+                @unlink($imgPath);
+            }
         }
         logActivity($conn, $userId, "Deleted book: {$row['BookName']}", 'ManageBooksAdmin', $id);
         jsonSuccess('Book deleted successfully');
@@ -193,8 +225,6 @@ elseif ($action === 'delete') {
         $stmt->close();
         jsonError('Failed to delete book');
     }
-}
-
-else {
+} else {
     jsonError('Unknown action');
 }
