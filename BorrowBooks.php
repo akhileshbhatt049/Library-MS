@@ -22,11 +22,35 @@ while ($row = $res->fetch_assoc()) {
 }
 $stmt->close();
 
-// ── All books (correct columns) ───────────────────────────────
-$books = $conn->query(
+
+// Pagination
+$limit = 10;
+$page = max(1, (int)($_GET['page'] ?? 1));
+
+
+// Total books
+$totalBooks = (int)$conn->query(
+    "SELECT COUNT(*) FROM ManageBooksAdmin WHERE is_archived = 0"
+)->fetch_row()[0];
+
+$totalPages = max(1, (int)ceil($totalBooks / $limit));
+$page = min($page, $totalPages);
+
+$offset = ($page - 1) * $limit;
+
+// Fetch only 10 books
+$stmt = $conn->prepare(
     "SELECT id, BookName, Author, ISBN, Category, CoverImage, AvailableCopies
-     FROM ManageBooksAdmin WHERE is_archived = 0 ORDER BY BookName ASC"
+     FROM ManageBooksAdmin
+     WHERE is_archived = 0
+     ORDER BY BookName ASC
+     LIMIT ? OFFSET ?"
 );
+
+$stmt->bind_param('ii', $limit, $offset);
+$stmt->execute();
+$books = $stmt->get_result();
+$stmt->close();
 
 // ── Categories ────────────────────────────────────────────────
 $categories = [];
@@ -39,7 +63,7 @@ while ($row = $cat_res->fetch_assoc()) {
 
 // ── Borrow history (correct column: created_at) ───────────────
 $stmt = $conn->prepare(
-    "SELECT BookName, ISBN, Status, ReturnDate, created_at
+    "SELECT id, BookName, ISBN, Status, ReturnDate, created_at
      FROM BorrowBook WHERE Email = ? ORDER BY created_at ASC"
 );
 $stmt->bind_param('s', $email);
@@ -48,14 +72,19 @@ $history = $stmt->get_result();
 $stmt->close();
 
 // ── Phone pre-fill ────────────────────────────────────────────
-$phoneStmt = $conn->prepare("SELECT phone FROM Accounts WHERE user_id = ? LIMIT 1");
-$phoneStmt->bind_param('s', $userId);
-$phoneStmt->execute();
-$phone = $phoneStmt->get_result()->fetch_assoc()['phone'] ?? '';
-$phoneStmt->close();
+$accountStmt = $conn->prepare(
+    "SELECT fullname, phone FROM Accounts WHERE user_id = ? LIMIT 1"
+);
 
-$minDate = date('Y-m-d', strtotime('+1 day'));
-$maxDate = date('Y-m-d', strtotime('+30 days'));
+$accountStmt->bind_param('s', $userId);
+$accountStmt->execute();
+
+$account = $accountStmt->get_result()->fetch_assoc();
+
+$studentName = $account['fullname'] ?? '';
+$phone = $account['phone'] ?? '';
+
+$accountStmt->close();
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -75,7 +104,7 @@ $maxDate = date('Y-m-d', strtotime('+30 days'));
 
     <div class="container page-wrapper">
         <div class="section-header" style="margin-bottom:1.25rem;">
-            <h1>Borrow Books <span class="badge badge-pending" style="font-size:.7rem;vertical-align:middle;"><?= (int)$books->num_rows ?> Books</span></h1>
+            <h1>Borrow Books <span class="badge badge-pending" style="font-size:.7rem;vertical-align:middle;"><?= $totalBooks ?> Books</span></h1>
         </div>
 
         <!-- Filters -->
@@ -137,6 +166,32 @@ $maxDate = date('Y-m-d', strtotime('+30 days'));
                 </div>
             <?php endwhile; ?>
         </div>
+
+        <!-- Pagination -->
+        <?php if ($totalPages > 1): ?>
+            <div class="pagination" style="display:flex; justify-content:center; align-items:center; gap:8px; margin:25px 0;">
+
+                <?php if ($page > 1): ?>
+                    <a href="?page=<?= $page - 1 ?>" class="btn btn-secondary btn-sm">
+                        Previous
+                    </a>
+                <?php endif; ?>
+
+                <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                    <a href="?page=<?= $i ?>"
+                    class="btn <?= $i === $page ? 'btn-primary' : 'btn-secondary' ?> btn-sm">
+                        <?= $i ?>
+                    </a>
+                <?php endfor; ?>
+
+                <?php if ($page < $totalPages): ?>
+                    <a href="?page=<?= $page + 1 ?>" class="btn btn-secondary btn-sm">
+                        Next
+                    </a>
+                <?php endif; ?>
+
+            </div>
+        <?php endif; ?>
         <div id="no-results" class="empty-state" style="display:none;">
             <div style="font-size:3rem;">🔍</div>
             <h3>No books match your search</h3>
@@ -156,7 +211,7 @@ $maxDate = date('Y-m-d', strtotime('+30 days'));
                                     <th>ISBN</th>
                                     <th>Status</th>
                                     <th>Return Date</th>
-                                    <th>Time Left</th>
+                                    <th>Action</th>
                                 </tr>
                             </thead>
                             <tbody>
@@ -172,13 +227,22 @@ $maxDate = date('Y-m-d', strtotime('+30 days'));
                                             <span class="badge <?= $sc[$row['Status']] ?? 'badge-pending' ?>"><?= e($row['Status']) ?></span>
                                         </td>
                                         <td data-label="Return Date"><?= $row['ReturnDate'] ? date('M j, Y', strtotime($row['ReturnDate'])) : '—' ?></td>
-                                        <td data-label="Time Left">
-                                            <?php if ($row['Status'] === 'Approved'):
-                                                if ($overdue) echo '<span style="color:var(--danger);font-weight:600;">Overdue by ' . abs($days) . ' day(s)</span>';
-                                                else echo $days . ' day(s) left';
-                                            else: echo '—';
-                                            endif; ?>
+
+
+                                        <!-- Cancel Button -->
+                                        <td data-label="Action">
+                                            <?php if ($row['Status'] === 'Pending'): ?>
+                                                <button
+                                                    type="button"
+                                                    class="btn btn-danger btn-sm"
+                                                    onclick="cancelBorrowRequest(<?= (int)$row['id'] ?>)">
+                                                    Cancel Request
+                                                </button>
+                                            <?php else: ?>
+                                                —
+                                            <?php endif; ?>
                                         </td>
+                                        
                                     </tr>
                                 <?php endwhile; ?>
                             </tbody>
@@ -210,12 +274,12 @@ $maxDate = date('Y-m-d', strtotime('+30 days'));
                     <input type="hidden" name="Author" id="input-book-author">
                     <input type="hidden" name="ISBN" id="input-book-isbn">
                     <div class="form-group">
-                        <label>Student / User ID</label>
-                        <input type="text" name="StudentID" class="form-control" required placeholder="Your ID number">
+                        <label>Student Name</label>
+                        <input type="text" name="StudentName" class="form-control"   value="<?= e($studentName) ?>" required placeholder="Your full name">
                     </div>
                     <div class="form-group">
                         <label>Phone Number</label>
-                        <input type="tel" name="phone" class="form-control" value="<?= e($phone) ?>" required placeholder="07XXXXXXXXX">
+                        <input type="tel" name="phone" class="form-control" value="<?= e($phone) ?>" required placeholder="9XXXXXXXXX">
                     </div>
                     <div class="form-group">
                         <label>Expected Return Date</label>
@@ -293,6 +357,38 @@ $maxDate = date('Y-m-d', strtotime('+30 days'));
                     btn.textContent = 'Submit Request';
                 });
         });
+
+
+        function cancelBorrowRequest(id) {
+
+        if (!confirm('Are you sure you want to cancel this request?')) {
+            return;
+        }
+
+        const formData = new FormData();
+
+        formData.append('action', 'cancel');
+        formData.append('request_id', id);
+        formData.append('csrf_token', getCSRFToken());
+
+        postForm('/PHP_programs/Library-MS/PHP/BorrowRequest.php', formData)
+            .then(response => {
+                if (response.success) {
+                    toast(response.message, 'success', 7000);
+
+                    setTimeout(() => location.reload(), 1000);
+                } else {
+                    toast(response.message, 'error', 7000);
+                }
+            })
+            .catch(error => {
+                console.error(error);
+                toast('Unable to cancel request.', 'error', 7000);
+            });
+    }
+
+
+    
     </script>
 </body>
 

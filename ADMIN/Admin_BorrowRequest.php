@@ -12,7 +12,7 @@ $limit  = 15;
 $offset = ($page - 1) * $limit;
 
 // ── Whitelist-only status filter — no string concatenation ────
-$allowed = ['All', 'Pending', 'Approved', 'Rejected', 'Returned'];
+$allowed = ['All', 'Pending', 'Approved', 'Rejected', 'Returned', 'Cancelled'];
 $status  = in_array($_GET['status'] ?? 'All', $allowed) ? ($_GET['status'] ?? 'All') : 'All';
 
 if ($status === 'All') {
@@ -68,7 +68,7 @@ if ($status === 'All') {
           <table class="data-table">
             <thead><tr><th>#</th><th>Book</th><th>Student</th><th>Email</th><th>Phone</th><th>Return Date</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
-            <?php $statusMap = ['Approved'=>'badge-approved','Rejected'=>'badge-rejected','Returned'=>'badge-returned','Pending'=>'badge-pending']; ?>
+            <?php $statusMap = ['Approved'=>'badge-approved','Rejected'=>'badge-rejected','Returned'=>'badge-returned','Pending'=>'badge-pending','Cancelled'=>'badge-cancelled']; ?>
             <?php while ($row = $borrows->fetch_assoc()): ?>
             <tr>
               <td><?= (int)$row['id'] ?></td>

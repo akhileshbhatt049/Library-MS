@@ -21,11 +21,53 @@ requireCSRF();
 
 $conn = getDB();
 
+
+$email = currentUserEmail();
+$uid = currentUserId();
+
+// Cancel borrow request
+if (($_POST['action'] ?? '') === 'cancel') {
+
+    $requestId = (int)($_POST['request_id'] ?? 0);
+
+    if (!$requestId) {
+        jsonError('Invalid request ID');
+    }
+
+    $stmt = $conn->prepare(
+        "UPDATE BorrowBook
+         SET Status = 'Cancelled'
+         WHERE id = ? AND Email = ? AND Status = 'Pending'
+         LIMIT 1"
+    );
+
+    $stmt->bind_param('is', $requestId, $email);
+    $stmt->execute();
+
+    if ($stmt->affected_rows !== 1) {
+        $stmt->close();
+        jsonError('Request cannot be cancelled. It may already have been processed.');
+    }
+
+    $stmt->close();
+
+    logActivity(
+        $conn,
+        $uid,
+        "Cancelled borrow request #$requestId",
+        'BorrowBook',
+        $requestId
+    );
+
+    jsonSuccess('Request cancelled successfully! You can now request another book.');
+}
+
+
 // Collect & sanitize inputs
 $bookName   = trim($_POST['BookName']   ?? '');
 $author     = trim($_POST['Author']     ?? '');
 $isbn       = trim($_POST['ISBN']       ?? '');
-$studentId  = trim($_POST['StudentID']  ?? '');
+$studentId = currentUserId();
 $phone      = trim($_POST['phone']      ?? '');
 $returnDate = trim($_POST['ReturnDate'] ?? '');
 
@@ -34,7 +76,7 @@ $email = currentUserEmail();
 $uid   = currentUserId();
 
 // ── Validation ────────────────────────────────────────────────
-if (!$bookName || !$author || !$isbn || !$studentId || !$phone || !$returnDate) {
+if (!$bookName || !$author || !$isbn || !$phone || !$returnDate) {
     jsonError('All fields are required');
 }
 
@@ -82,6 +124,24 @@ $dup->close();
 
 if ($hasDup) {
     jsonError('You already have a pending or active borrow request for this book');
+}
+
+
+// Maximum 5 active book requests per student
+$limitStmt = $conn->prepare(
+    "SELECT COUNT(*) FROM BorrowBook
+     WHERE Email = ?
+     AND Status IN ('Pending', 'Approved')"
+);
+
+$limitStmt->bind_param('s', $email);
+$limitStmt->execute();
+
+$totalRequests = (int)$limitStmt->get_result()->fetch_row()[0];
+$limitStmt->close();
+
+if ($totalRequests >= 5) {
+    jsonError('You can request a maximum of 5 books at a time.');
 }
 
 // ── Insert borrow request ────────────────────────────────────

@@ -18,15 +18,55 @@ if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
 requireUser();
 requireCSRF();
 
-$conn   = getDB();
-$uid    = currentUserId();
+$conn = getDB();
+$uid = currentUserId();
+
+
+$email = currentUserEmail();
+
+// Cancel book request
+if (($_POST['action'] ?? '') === 'cancel') {
+
+    $requestId = (int) ($_POST['request_id'] ?? 0);
+
+    if (!$requestId) {
+        jsonError('Invalid request ID');
+    }
+
+    $stmt = $conn->prepare(
+        "UPDATE Request_Book
+         SET Status = 'Cancelled'
+         WHERE id = ? AND Email = ? AND Status = 'Pending'
+         LIMIT 1"
+    );
+
+    $stmt->bind_param('is', $requestId, $email);
+    $stmt->execute();
+
+    if ($stmt->affected_rows !== 1) {
+        $stmt->close();
+        jsonError('Request cannot be cancelled.');
+    }
+
+    $stmt->close();
+
+    logActivity(
+        $conn,
+        $uid,
+        "Cancelled book request #$requestId",
+        'Request_Book',
+        $requestId
+    );
+
+    jsonSuccess('Book request cancelled successfully!');
+}
 
 // Collect inputs — match DB column names: Name, Email, BookTitle, Author, Reason
 $bookTitle = trim($_POST['BookTitle'] ?? '');
-$author    = trim($_POST['Author']    ?? '');
-$reason    = trim($_POST['Reason']    ?? '');
-$name      = currentUserName();
-$email     = currentUserEmail();
+$author = trim($_POST['Author'] ?? '');
+$reason = trim($_POST['Reason'] ?? '');
+$name = currentUserName();
+$email = currentUserEmail();
 
 // Validate
 if (!$bookTitle || !$author || !$reason) {
@@ -40,7 +80,7 @@ if (strlen($bookTitle) > 200 || strlen($author) > 150) {
 }
 
 $status = 'Pending';
-$stmt   = $conn->prepare(
+$stmt = $conn->prepare(
     "INSERT INTO Request_Book (Name, Email, BookTitle, Author, Reason, Status)
      VALUES (?, ?, ?, ?, ?, ?)"
 );

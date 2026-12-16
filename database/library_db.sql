@@ -67,12 +67,13 @@ CREATE TABLE IF NOT EXISTS `BorrowBook` (
   `phone`        VARCHAR(20)  NOT NULL,
   `BorrowDate`   DATE          DEFAULT NULL,
   `ReturnDate`   DATE         NOT NULL,
-  `Status`       ENUM('Pending','Approved','Rejected','Returned') NOT NULL DEFAULT 'Pending',
+  `Status`       ENUM('Pending','Approved','Rejected','Returned', 'Cancelled' ) NOT NULL DEFAULT 'Pending',
   `RejectReason` VARCHAR(255)  DEFAULT NULL,
   `created_at`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX `idx_email` (`Email`),
   INDEX `idx_status` (`Status`)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
+
 
 -- ------------------------------------------------------------
 -- 4. Request_Book
@@ -84,7 +85,7 @@ CREATE TABLE IF NOT EXISTS `Request_Book` (
   `BookTitle`    VARCHAR(200) NOT NULL,
   `Author`       VARCHAR(150) NOT NULL,
   `Reason`       TEXT         NOT NULL,
-  `Status`       ENUM('Pending','Approved','Rejected') NOT NULL DEFAULT 'Pending',
+  `Status`       ENUM('Pending','Approved','Rejected', 'Cancelled' ) NOT NULL DEFAULT 'Pending',
   `RejectReason` VARCHAR(255)  DEFAULT NULL,
   `created_at`   DATETIME     NOT NULL DEFAULT CURRENT_TIMESTAMP,
   INDEX `idx_email` (`Email`)

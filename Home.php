@@ -37,7 +37,7 @@
     //  Recent books
     $recent_books = $conn->query(
         "SELECT id, BookName, Author, Category, ISBN, CoverImage, AvailableCopies
-        FROM ManageBooksAdmin WHERE is_archived = 0 ORDER BY added_at ASC LIMIT 6"
+        FROM ManageBooksAdmin WHERE is_archived = 0 ORDER BY added_at DESC LIMIT 5"
     );
 
     //  Recent requests (correct column: created_at)
@@ -51,12 +51,23 @@
     $stmt->close();
 
     //  User avatar
-    $av = $conn->prepare("SELECT profile_image FROM Accounts WHERE user_id = ? LIMIT 1");
+    $av = $conn->prepare(
+    "SELECT fullname, phone, profile_image
+     FROM Accounts WHERE user_id = ? LIMIT 1"
+    );
+
     $av->bind_param('s', $userId);
     $av->execute();
-    $avatarRow = $av->get_result()->fetch_assoc();
+
+    $account = $av->get_result()->fetch_assoc();
     $av->close();
-    $avatarFile = $avatarRow['profile_image'] ?? null;
+
+    $studentName = $account['fullname'] ?? '';
+    $phone = $account['phone'] ?? '';
+    $avatarFile = $account['profile_image'] ?? null;
+
+    $minDate = date('Y-m-d', strtotime('+1 day'));
+    $maxDate = date('Y-m-d', strtotime('+30 days'));
 ?>
 
 <!DOCTYPE html>
@@ -120,7 +131,9 @@
                     
                     <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:1rem; position:relative; left:20px;">
                         
-                        <?php while ($book = $recent_books->fetch_assoc()): ?>
+                        <?php  while ($book = $recent_books->fetch_assoc()):
+                                $bookData = htmlspecialchars(json_encode([ 'title'  => $book['BookName'], 'author' => $book['Author'], 'isbn'   => $book['ISBN'] ]), ENT_QUOTES, 'UTF-8'); ?>
+                            
                             <div class="card card-hover" style="padding:0; overflow:hidden; display:flex; flex-direction:column;">
                                 
                                 <?php if ($book['CoverImage']): ?>
@@ -152,9 +165,9 @@
                                                 Available (<?= (int)$book['AvailableCopies'] ?>)
                                             </span>
                                                 
-                                            <a href="/PHP_programs/Library-MS/BorrowBooks.php?isbn=<?= urlencode($book['ISBN']) ?>" class="btn btn-primary btn-sm" style="text-align:center;margin-top:auto;">
+                                           <button type="button" class="btn btn-primary btn-sm" style="text-align:center;margin-top:auto;" onclick='openBorrowModal(<?= $bookData ?>)'>
                                                 Borrow
-                                            </a>
+                                            </button>
                                         <?php else: ?>
                         
                                         <span class="badge badge-rejected" style="margin-bottom:.5rem;">Unavailable</span>
@@ -170,6 +183,125 @@
             </div>
         </div>
 
+
+         <!-- Borrow Modal -->
+        <div class="modal-overlay" id="borrowModal">
+            <div class="modal-box">
+                <div class="modal-header">
+                    <h3>Request to Borrow</h3>
+                    <button class="modal-close" type="button">×</button>
+                </div>
+
+                <div class="modal-body">
+                    <form id="borrowForm">
+                        <?= csrfField() ?>
+
+                        <div id="modal-book-info"
+                            style="background:var(--surface-alt);border-radius:var(--radius-sm);padding:.9rem;margin-bottom:1rem;">
+
+                            <h4 id="modal-book-title" style="margin:0 0 .2rem;"></h4>
+
+                            <p id="modal-book-author"
+                            style="color:var(--text-muted);margin:0 0 .2rem;font-size:.88rem;"></p>
+
+                            <span style="font-size:.8rem;color:var(--text-muted);">
+                                ISBN: <span id="modal-book-isbn"></span>
+                            </span>
+                        </div>
+
+                        <input type="hidden" name="BookName" id="input-book-title">
+                        <input type="hidden" name="Author" id="input-book-author">
+                        <input type="hidden" name="ISBN" id="input-book-isbn">
+
+                        <div class="form-group">
+                            <label>Student Name</label>
+                            <input type="text"
+                                name="StudentName"
+                                class="form-control"
+                                value="<?= e($studentName) ?>"
+                                readonly>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Phone Number</label>
+                            <input type="tel"
+                                name="phone"
+                                class="form-control"
+                                value="<?= e($phone) ?>"
+                                required>
+                        </div>
+
+                        <div class="form-group">
+                            <label>Expected Return Date</label>
+                            <input type="date"
+                                name="ReturnDate"
+                                class="form-control"
+                                required
+                                min="<?= $minDate ?>"
+                                max="<?= $maxDate ?>"
+                                value="<?= $minDate ?>">
+
+                            <small style="color:var(--text-muted);">
+                                Maximum 30 days from today.
+                            </small>
+                        </div>
+
+                        <button type="submit"
+                                class="btn btn-primary btn-full"
+                                id="borrow-submit-btn">
+                            Submit Request
+                        </button>
+                    </form>
+                </div>
+            </div>
+        </div>
+
         <script src="/PHP_programs/Library-MS/Assets/JS/global.js"></script>
+        
+        <!-- Book request form submit -->
+         <script>
+            function openBorrowModal(book) {
+                document.getElementById('modal-book-title').textContent = book.title;
+                document.getElementById('modal-book-author').textContent = book.author;
+                document.getElementById('modal-book-isbn').textContent = book.isbn;
+
+                document.getElementById('input-book-title').value = book.title;
+                document.getElementById('input-book-author').value = book.author;
+                document.getElementById('input-book-isbn').value = book.isbn;
+
+                openModal('borrowModal');
+            }
+
+            document.getElementById('borrowForm').addEventListener('submit', function(e) {
+                e.preventDefault();
+
+                const btn = document.getElementById('borrow-submit-btn');
+
+                btn.disabled = true;
+                btn.textContent = 'Submitting...';
+
+                postForm('/PHP_programs/Library-MS/PHP/BorrowRequest.php', new FormData(this))
+                    .then(r => {
+                        if (r.success) {
+                            toast(r.message, 'success', 7000);
+                            closeModal('borrowModal');
+                            this.reset();
+
+                            setTimeout(() => location.reload(), 1500);
+                        } else {
+                            toast(r.message, 'error', 7000);
+                        }
+                    })
+                    .catch(error => {
+                        console.error(error);
+                        toast('Network error. Please try again.', 'error', 7000);
+                    })
+                    .finally(() => {
+                        btn.disabled = false;
+                        btn.textContent = 'Submit Request';
+                    });
+            });
+        </script>
+       
     </body>
 </html>

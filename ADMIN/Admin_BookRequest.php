@@ -12,7 +12,7 @@ $limit  = 15;
 $offset = ($page - 1) * $limit;
 
 // ── Whitelist-only status filter ──────────────────────────────
-$allowed = ['All', 'Pending', 'Approved', 'Rejected'];
+$allowed = ['All', 'Pending', 'Approved', 'Rejected', 'Cancelled'];
 $status  = in_array($_GET['status'] ?? 'All', $allowed) ? ($_GET['status'] ?? 'All') : 'All';
 
 if ($status === 'All') {
@@ -65,7 +65,7 @@ if ($status === 'All') {
           <table class="data-table">
             <thead><tr><th>#</th><th>Book Title</th><th>Author</th><th>Requested By</th><th>Email</th><th>Reason</th><th>Status</th><th>Actions</th></tr></thead>
             <tbody>
-            <?php $statusMap = ['Approved'=>'badge-approved','Rejected'=>'badge-rejected','Pending'=>'badge-pending']; ?>
+            <?php $statusMap = ['Approved'=>'badge-approved','Rejected'=>'badge-rejected','Pending'=>'badge-pending','Cancelled'=>'badge-cancelled']; ?>
             <?php while ($row = $requests->fetch_assoc()): ?>
             <tr>
               <td><?= (int)$row['id'] ?></td>
