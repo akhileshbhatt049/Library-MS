@@ -105,7 +105,18 @@ $stmt->close();
 
         <!-- Past Requests -->
         <div class="card">
-            <h3 style="margin:0 0 1rem;">My Past Requests</h3>
+            <div
+                style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;">
+
+                <h3 style="margin:0;">My Past Requests</h3>
+
+                <?php if ($requests->num_rows > 0): ?>
+                    <a href="/PHP_programs/Library-MS/ExportBookRequests.php" class="btn btn-secondary btn-sm">
+                        Download Excel
+                    </a>
+                <?php endif; ?>
+
+            </div>
             <?php $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'Pending' => 'badge-pending', 'Cancelled' => 'badge-pending']; ?>
             <?php if ($requests->num_rows > 0): ?>
                 <div class="table-wrapper">

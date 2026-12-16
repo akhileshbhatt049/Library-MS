@@ -35,6 +35,10 @@ $total = $conn->query("SELECT COUNT(*) FROM ActivityLog")->fetch_row()[0];
       <div class="admin-content">
         <div class="admin-page-header">
           <h1>Activity Log</h1>
+
+          <a href="ExportActivityLog.php" class="btn btn-secondary btn-sm">
+            Download Excel
+          </a>
         </div>
         <div class="admin-card">
           <table class="data-table">

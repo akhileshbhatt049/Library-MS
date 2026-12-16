@@ -50,6 +50,10 @@ $total = $conn->query("SELECT COUNT(*) FROM Accounts WHERE is_admin=0")->fetch_r
       <div class="admin-content">
         <div class="admin-page-header">
           <h1>User Accounts</h1>
+
+          <a href="ExportUserAccounts.php" class="btn btn-secondary btn-sm">
+            Download Excel
+          </a>
         </div>
         <div class="admin-card">
           <table class="data-table">

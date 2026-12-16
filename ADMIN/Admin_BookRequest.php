@@ -56,8 +56,20 @@ if ($status === 'All') {
       <div class="admin-content">
         <div class="admin-page-header">
           <h1>Book Requests</h1>
-          <span style="color:var(--text-muted);font-size:.9rem;">Total: <?= (int) $total ?></span>
+
+            <div style="display:flex;align-items:center;gap:1rem;flex-wrap:wrap;">
+
+                <span style="color:var(--text-muted);font-size:.9rem;">
+                    Total: <?= (int) $total ?>
+                </span>
+
+                <a href="ExportAdminBookRequests.php" class="btn btn-secondary btn-sm">
+                    Download Excel
+                </a>
+
+            </div>
         </div>
+        
         <div class="admin-card">
           <form method="GET" style="display:flex;gap:.75rem;margin-bottom:1rem;">
             <select name="status" class="form-control" style="width:auto;">

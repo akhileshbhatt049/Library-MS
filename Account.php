@@ -46,13 +46,35 @@ $stmt->execute();
 $borrows = $stmt->get_result();
 $stmt->close();
 
-// ── Book requests (correct columns: BookTitle, Author, created_at) ────
+// ── Book requests pagination ─────────────────────────────
+$request_page = max(1, (int) ($_GET['request_page'] ?? 1));
+$request_limit = 8;
+
+$countStmt = $conn->prepare(
+    "SELECT COUNT(*) FROM Request_Book WHERE Email = ?"
+);
+$countStmt->bind_param('s', $email);
+$countStmt->execute();
+
+$total_requests = (int) $countStmt->get_result()->fetch_row()[0];
+$countStmt->close();
+
+$request_total_pages = max(1, (int) ceil($total_requests / $request_limit));
+$request_page = min($request_page, $request_total_pages);
+
+$request_offset = ($request_page - 1) * $request_limit;
+
 $stmt = $conn->prepare(
     "SELECT id, BookTitle, Author, Status, RejectReason, created_at
-     FROM Request_Book WHERE Email = ? ORDER BY created_at ASC"
+     FROM Request_Book
+     WHERE Email = ?
+     ORDER BY created_at DESC
+     LIMIT ? OFFSET ?"
 );
-$stmt->bind_param('s', $email);
+
+$stmt->bind_param('sii', $email, $request_limit, $request_offset);
 $stmt->execute();
+
 $book_requests = $stmt->get_result();
 $stmt->close();
 
@@ -62,6 +84,11 @@ $avatarUrl = $account['profile_image']
     : null;
 
 $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'Returned' => 'badge-returned', 'Pending' => 'badge-pending', 'Cancelled' => 'badge-pending'];
+
+// Keep the selected tab active after pagination.
+$activeTab = ($_GET['tab'] ?? '') === 'book-requests'
+    ? 'book-requests'
+    : 'borrow-history';
 ?>
 <!DOCTYPE html>
 <html lang="en" data-theme="light">
@@ -132,7 +159,7 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
         <div style="display:flex;gap:.4rem;margin-bottom:1rem;border-bottom:2px solid var(--border);padding-bottom:0;">
             <?php $tabs = [['borrow-history', 'Borrow History'], ['book-requests', 'Book Requests']]; ?>
             <?php foreach ($tabs as $i => [$id, $label]): ?>
-                <?php $isActive = ($i === 0); ?>
+                <?php $isActive = ($id === $activeTab); ?>
 
                 <button class="tab-btn<?= $isActive ? ' active' : '' ?>" data-tab="<?= $id ?>" style="
             padding:.6rem 1.1rem;
@@ -150,7 +177,7 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
         </div>
 
         <!-- Borrow History Tab -->
-        <div class="tab-content card active" id="borrow-history">
+        <div class="tab-content card<?= $activeTab === 'borrow-history' ? ' active' : '' ?>" id="borrow-history">
             <h3 style="margin:0 0 1rem;">Borrow History</h3>
             <?php if ($borrows->num_rows > 0): ?>
                 <div class="table-wrapper">
@@ -217,7 +244,7 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
                 <?php if ($total_pages > 1): ?>
                     <div class="pagination" style="margin-top:1rem;">
                         <?php for ($i = 1; $i <= $total_pages; $i++): ?>
-                            <a href="?page=<?= $i ?>" class="page-btn<?= $page === $i ? ' active' : '' ?>"><?= $i ?></a>
+                            <a href="?page=<?= $i ?>&request_page=<?= $request_page ?>&tab=borrow-history#borrow-history" class="page-btn<?= $page === $i ? ' active' : '' ?>"><?= $i ?></a>
                         <?php endfor; ?>
                     </div>
                 <?php endif; ?>
@@ -232,8 +259,8 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
         </div>
 
         <!-- Book Requests Tab -->
-        <div class="tab-content card" id="book-requests" style="display:none;">
-            <h3 style="margin:0 0 1rem;">Book Requests</h3>
+        <div class="tab-content card<?= $activeTab === 'book-requests' ? ' active' : '' ?>" id="book-requests">
+                <h3 style="margin:0 0 1rem;">Book Requests</h3>
             <?php if ($book_requests->num_rows > 0): ?>
                 <div class="table-wrapper">
                     <table>
@@ -260,6 +287,17 @@ $statusMap = ['Approved' => 'badge-approved', 'Rejected' => 'badge-rejected', 'R
                         </tbody>
                     </table>
                 </div>
+                <!-- Book Requests Pagination -->
+                <?php if ($request_total_pages > 1): ?>
+                    <div class="pagination" style="margin-top:1rem;">
+                        <?php for ($i = 1; $i <= $request_total_pages; $i++): ?>
+                            <a href="?page=<?= $page ?>&request_page=<?= $i ?>&tab=book-requests#book-requests"
+                                class="page-btn<?= $request_page === $i ? ' active' : '' ?>">
+                                <?= $i ?>
+                            </a>
+                        <?php endfor; ?>
+                    </div>
+                <?php endif; ?>
             <?php else: ?>
                 <div class="empty-state">
                     <div style="font-size:3rem;">📝</div>

@@ -200,7 +200,19 @@ $accountStmt->close();
 
         <!-- Borrow History -->
         <div class="card">
-            <h3 style="margin:0 0 1rem;cursor:pointer;" id="toggle-history">My Borrow History <span id="hist-arrow">▼</span></h3>
+            <div style="display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem;flex-wrap:wrap;">
+
+                <h3 style="margin:0;cursor:pointer;" id="toggle-history">
+                    My Borrow History <span id="hist-arrow">▼</span>
+                </h3>
+
+                <a href="/PHP_programs/Library-MS/ExportBorrowHistory.php"
+                class="btn btn-secondary btn-sm">
+                    Download Excel
+                </a>
+
+            </div>
+            
             <div id="history-content">
                 <?php if ($history->num_rows > 0): ?>
                     <div class="table-wrapper">
