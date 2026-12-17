@@ -1,0 +1,122 @@
+/* Navigation toggle button */
+#home-nav .nav-top {
+  display: flex;
+  align-items: center;
+}
+
+#home-nav .nav-toggle {
+  display: none;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  background: #fff;
+  cursor: pointer;
+}
+
+#home-nav .nav-toggle:focus-visible {
+  outline: 3px solid rgba(23, 58, 104, 0.3);
+  outline-offset: 2px;
+}
+
+/* Hamburger lines */
+#home-nav .nav-toggle span {
+  display: block;
+  width: 21px;
+  height: 2px;
+  border-radius: 2px;
+  background: var(--navy);
+  transition:
+    transform 180ms ease,
+    opacity 180ms ease;
+}
+
+/* Transform hamburger into X */
+#home-nav .nav-toggle[aria-expanded="true"] span:nth-child(1) {
+  transform: translateY(7px) rotate(45deg);
+}
+
+#home-nav .nav-toggle[aria-expanded="true"] span:nth-child(2) {
+  opacity: 0;
+}
+
+#home-nav .nav-toggle[aria-expanded="true"] span:nth-child(3) {
+  transform: translateY(-7px) rotate(-45deg);
+}
+
+/* Mobile navigation */
+@media (max-width: 850px) {
+  #home-nav .nav-inner {
+    flex-wrap: wrap;
+    gap: 0;
+    padding: 12px 0;
+  }
+
+  #home-nav .nav-top {
+    width: 100%;
+    justify-content: space-between;
+  }
+
+  #home-nav .nav-toggle {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+  }
+
+  /* Initially hide navigation links */
+  #home-nav .nav-links {
+    display: none;
+    flex-direction: column;
+    align-items: stretch;
+    gap: 4px;
+    width: 100%;
+    padding: 12px 0 4px;
+  }
+
+  /* Display links when menu is open */
+  #home-nav .nav-links.is-open {
+    display: flex;
+    animation: nav-menu-in 180ms ease-out;
+  }
+
+  #home-nav .nav-links a:not(.nav-cta) {
+    padding: 9px 12px;
+    border-radius: 8px;
+  }
+
+  #home-nav .nav-links a:not(.nav-cta):hover {
+    background: #f1f5f9;
+  }
+
+  #home-nav .nav-links .nav-cta {
+    align-self: flex-start;
+    margin-top: 6px;
+  }
+}
+
+/* Menu animation */
+@keyframes nav-menu-in {
+  from {
+    opacity: 0;
+    transform: translateY(-6px);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+/* Respect reduced-motion preferences */
+@media (prefers-reduced-motion: reduce) {
+  #home-nav .nav-toggle span {
+    transition: none;
+  }
+
+  #home-nav .nav-links.is-open {
+    animation: none;
+  }
+}

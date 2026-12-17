@@ -6,46 +6,40 @@
 
 // ── 1. DARK MODE ──────────────────────────────────────────────
 (function () {
+  const THEME_KEY = "lms-theme";
+  const root = document.documentElement;
 
-    const THEME_KEY = "lms-theme";
-    const root = document.documentElement;
+  function applyTheme(theme) {
+    root.setAttribute("data-theme", theme);
 
-    function applyTheme(theme) {
+    const icon = document.getElementById("theme-icon");
 
-        root.setAttribute("data-theme", theme);
-
-        const icon = document.getElementById("theme-icon");
-
-        if (icon) {
-            icon.innerHTML = theme === "dark"
-                ? '<path d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.36-6.36-1.42 1.42M7.06 16.94l-1.42 1.42m12.72 0-1.42-1.42M7.06 7.06 5.64 5.64"/><circle cx="12" cy="12" r="4"/>'
-                : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
-        }
+    if (icon) {
+      icon.innerHTML =
+        theme === "dark"
+          ? '<path d="M12 3v2m0 14v2m9-9h-2M5 12H3m15.36-6.36-1.42 1.42M7.06 16.94l-1.42 1.42m12.72 0-1.42-1.42M7.06 7.06 5.64 5.64"/><circle cx="12" cy="12" r="4"/>'
+          : '<path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z"/>';
     }
+  }
 
-    // Apply saved theme
-    const savedTheme = localStorage.getItem(THEME_KEY) || "light";
-    applyTheme(savedTheme);
+  // Apply saved theme
+  const savedTheme = localStorage.getItem(THEME_KEY) || "light";
+  applyTheme(savedTheme);
 
-    // Handle theme toggle using event delegation
-    document.addEventListener("click", function (event) {
+  // Handle theme toggle using event delegation
+  document.addEventListener("click", function (event) {
+    const button = event.target.closest(".theme-toggle, #theme-toggle");
 
-        const button = event.target.closest(".theme-toggle, #theme-toggle");
+    if (!button) return;
 
-        if (!button) return;
+    const currentTheme = root.getAttribute("data-theme") || "light";
 
-        const currentTheme =
-            root.getAttribute("data-theme") || "light";
+    const nextTheme = currentTheme === "dark" ? "light" : "dark";
 
-        const nextTheme =
-            currentTheme === "dark" ? "light" : "dark";
+    applyTheme(nextTheme);
 
-        applyTheme(nextTheme);
-
-        localStorage.setItem(THEME_KEY, nextTheme);
-
-    });
-
+    localStorage.setItem(THEME_KEY, nextTheme);
+  });
 })();
 
 // ── 2. TOAST NOTIFICATION SYSTEM ─────────────────────────────
@@ -185,19 +179,47 @@ document.addEventListener("DOMContentLoaded", function () {
 
 // ── 5. MOBILE NAVBAR ─────────────────────────────────────────
 document.addEventListener("DOMContentLoaded", function () {
-  var hamburger = document.getElementById("hamburger");
-  var navLinks = document.getElementById("navbar-links");
-  if (hamburger && navLinks) {
-    hamburger.addEventListener("click", function () {
-      navLinks.classList.toggle("open");
-    });
-    // Close on link click
-    navLinks.querySelectorAll("a").forEach(function (a) {
-      a.addEventListener("click", function () {
-        navLinks.classList.remove("open");
-      });
-    });
+  const hamburger = document.getElementById("hamburger");
+  const navLinks = document.getElementById("navbar-links");
+
+  if (!hamburger || !navLinks) return;
+
+  function closeMenu() {
+    navLinks.classList.remove("open");
+
+    hamburger.setAttribute("aria-expanded", "false");
+    hamburger.setAttribute("aria-label", "Open navigation menu");
   }
+
+  hamburger.addEventListener("click", function () {
+    const isOpen = navLinks.classList.toggle("open");
+
+    hamburger.setAttribute("aria-expanded", String(isOpen));
+
+    hamburger.setAttribute(
+      "aria-label",
+      isOpen ? "Close navigation menu" : "Open navigation menu",
+    );
+  });
+
+  // Close after selecting a navigation link
+  navLinks.querySelectorAll("a").forEach(function (link) {
+    link.addEventListener("click", closeMenu);
+  });
+
+  // Close using Escape
+  document.addEventListener("keydown", function (event) {
+    if (event.key === "Escape") {
+      closeMenu();
+    }
+  });
+
+  // Reset when returning to desktop
+  window.addEventListener("resize", function () {
+    if (window.innerWidth > 768) {
+      closeMenu();
+    }
+  });
 });
 
 // ── 6. USER MENU DROPDOWN ────────────────────────────────────

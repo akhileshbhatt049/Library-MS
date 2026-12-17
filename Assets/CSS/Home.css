@@ -188,3 +188,225 @@
     grid-template-columns: 1fr;
   }
 }
+
+/* =====================================
+   RESPONSIVE HOME DASHBOARD
+===================================== */
+
+/* Welcome section */
+.hero-section {
+  padding: clamp(1.25rem, 4vw, 2.5rem);
+  overflow-wrap: anywhere;
+}
+
+.hero-section h1 {
+  font-size: clamp(1.5rem, 4vw, 2.2rem);
+  line-height: 1.25;
+}
+
+/* Statistics */
+.stats-grid {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 1rem;
+  margin-bottom: 1.75rem;
+}
+
+.stats-grid > .card {
+  min-width: 0;
+}
+
+.stats-grid > .card > div:first-child {
+  font-size: clamp(1.75rem, 4vw, 2.8rem) !important;
+  line-height: 1.2;
+  overflow-wrap: anywhere;
+}
+
+/* Main home layout */
+.home-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 1.5rem;
+  min-width: 0;
+}
+
+.home-layout > div {
+  min-width: 0;
+}
+
+/* Books grid */
+.books-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(190px, 1fr));
+  gap: 1rem;
+  min-width: 0;
+}
+
+.books-grid > .card {
+  min-width: 0;
+}
+
+.books-grid img {
+  max-width: 100%;
+}
+
+.books-grid h4,
+.books-grid p {
+  overflow-wrap: anywhere;
+}
+
+.books-grid .btn {
+  white-space: normal;
+}
+
+/* Section heading */
+.section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+/* =====================================
+   TABLET
+===================================== */
+
+@media (max-width: 992px) {
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .books-grid {
+    grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
+  }
+}
+
+/* =====================================
+   MOBILE
+===================================== */
+
+@media (max-width: 600px) {
+  .page-wrapper {
+    padding-top: 80px;
+  }
+
+  .hero-section {
+    padding: 1.25rem;
+    margin-bottom: 1rem;
+  }
+
+  .hero-section h1 {
+    font-size: 1.5rem;
+  }
+
+  .stats-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.65rem;
+    margin-bottom: 1.25rem;
+  }
+
+  .stats-grid > .card {
+    padding: 0.9rem !important;
+  }
+
+  .stats-grid > .card > div:first-child {
+    font-size: clamp(1.45rem, 6vw, 2rem) !important;
+  }
+
+  .stats-grid > .card > div:last-child {
+    font-size: 0.8rem !important;
+    overflow-wrap: anywhere;
+  }
+
+  .home-layout {
+    gap: 1rem;
+  }
+
+  .books-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0.75rem;
+  }
+
+  .books-grid > .card {
+    border-radius: 9px;
+  }
+
+  .books-grid img,
+  .books-grid > .card > div:first-of-type {
+    height: 145px !important;
+  }
+
+  .books-grid > .card > div:last-child {
+    padding: 0.7rem !important;
+  }
+
+  .books-grid h4 {
+    font-size: 0.82rem !important;
+  }
+
+  .books-grid .btn {
+    width: 100%;
+    padding: 0.5rem;
+    font-size: 0.8rem;
+  }
+
+  .section-title {
+    font-size: 1rem;
+  }
+}
+
+/* =====================================
+   SMALL MOBILE
+===================================== */
+
+@media (max-width: 350px) {
+  .books-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .books-grid img,
+  .books-grid > .card > div:first-of-type {
+    height: 180px !important;
+  }
+
+  .hero-section h1 {
+    font-size: 1.3rem;
+  }
+}
+
+
+/* Responsive Borrow Modal */
+@media (max-width: 600px) {
+
+    #borrowModal {
+        padding: .6rem;
+        align-items: center;
+    }
+
+    #borrowModal .modal-box {
+        width: 100%;
+        max-width: 100%;
+        max-height: 90vh;
+        overflow-y: auto;
+        border-radius: 12px;
+    }
+
+    #borrowModal .modal-header {
+        padding: 1rem;
+    }
+
+    #borrowModal .modal-body {
+        padding: 1rem;
+    }
+
+    #borrowModal .form-control {
+        width: 100%;
+        font-size: 16px;
+    }
+
+    #borrowModal .btn {
+        width: 100%;
+    }
+
+}

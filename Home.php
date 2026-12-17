@@ -89,15 +89,15 @@
         <div class="container page-wrapper">
 
             <!-- Welcome Section -->
-            <div class="hero-section card" style="background:linear-gradient(135deg,var(--primary), var(--primary-light)); color:#fff; margin-bottom:1.5rem;">
-                <h1 style="color:#ffff; margin-bottom:.35rem;">
+            <div class="hero-section card" style="background:linear-gradient(135deg,var(--primary), var(--primary-light)); color:#fff; ">
+                <h1 style="color:#ffff; ">
                     Welcome back, <?= e(currentUserName()) ?> <span>!</span>
                 </h1>
                 <p style="color:rgba(255,255,255,.8); margin:0;"><?= date('l, F j, Y') ?></p>
             </div>
 
             <!-- Stats Count-->
-            <div class="stats-grid" style="display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:1.75rem;">
+            <div class="stats-grid">
                 <?php
                 $stats = [
                     ['Total Requests', $total_requests,  '#3b82f6'],
@@ -121,7 +121,7 @@
 
 
             <!-- Recent Books -->
-            <div class="home-layout" style="display:grid; grid-template-columns:1fr 0px; gap:2.5rem;">
+            <div class="home-layout">
                 <div>
                     <div class="section-header">
                         <h2 class="section-title">Recently Added Books</h2>
@@ -129,7 +129,7 @@
                         <a href="/PHP_programs/Library-MS/BorrowBooks.php" class="btn btn-secondary btn-sm">View All</a>
                     </div>
                     
-                    <div style="display:grid; grid-template-columns:repeat(auto-fill,minmax(200px,1fr)); gap:1rem; position:relative; left:20px;">
+                    <div class="books-grid">
                         
                         <?php  while ($book = $recent_books->fetch_assoc()):
                                 $bookData = htmlspecialchars(json_encode([ 'title'  => $book['BookName'], 'author' => $book['Author'], 'isbn'   => $book['ISBN'] ]), ENT_QUOTES, 'UTF-8'); ?>

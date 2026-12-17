@@ -10,20 +10,41 @@
             content="LibraryMS FAQ, library management system FAQ, online library questions, borrow books online" />
         <link rel="canonical" href="faq.php" />
         <link rel="stylesheet" href="Assets/CSS/public.css" />
+        <link rel="stylesheet" href="Assets/CSS/nav-toggle.css" />
     </head>
 
     <body>
-        <nav class="nav">
+        <nav class="nav" id="home-nav">
             <div class="container nav-inner">
-                <a class="brand" href="Sign_up.php"><span class="brand-mark">L</span>LibraryMS</a>
-                
-                <div class="nav-links">
+
+                <div class="nav-top">
+                    <a class="brand" href="index.html">
+                        <span class="brand-mark">L</span>LibraryMS
+                    </a>
+
+                    <!-- Hamburger Button -->
+                    <button
+                        class="nav-toggle"
+                        type="button"
+                        aria-label="Open navigation menu"
+                        aria-controls="primary-nav-links"
+                        aria-expanded="false"
+                    >
+                        <span></span>
+                        <span></span>
+                        <span></span>
+                    </button>
+                </div>
+
+                <!-- Navigation Links -->
+                <div class="nav-links" id="primary-nav-links">
                     <a href="index.html">Home</a>
                     <a href="about.html">About</a>
                     <a href="features.html">Features</a>
                     <a href="faq.html">FAQ</a>
                     <a class="nav-cta" href="Sign_up.php">Sign In</a>
                 </div>
+
             </div>
         </nav>
         
@@ -131,5 +152,6 @@
                 </div>
             </div>
         </footer>
+        <script src="Assets/JS/nav-toggle.js"></script>
     </body>
 </html>

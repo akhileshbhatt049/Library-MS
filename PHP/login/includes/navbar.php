@@ -20,6 +20,16 @@ $_navbar_initials = strtoupper(mb_substr(currentUserName(), 0, 1));
             </svg>
             <span>LibraryMS</span>
         </a>
+
+        <!-- Mobile Hamburger Button -->
+        <button class="hamburger" id="hamburger" type="button" aria-label="Open navigation menu"
+            aria-controls="navbar-links" aria-expanded="false">
+            <span></span>
+            <span></span>
+            <span></span>
+        </button>
+
+        
         <div class="navbar-links" id="navbar-links">
 
             <a href="/PHP_programs/Library-MS/Home.php"
