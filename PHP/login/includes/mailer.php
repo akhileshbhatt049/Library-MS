@@ -16,11 +16,11 @@
  */
 
 // ── MAIL CONFIG — EDIT THESE ───────────────────────────────────
-define('MAIL_HOST',     'smtp.gmail.com');
-define('MAIL_PORT',     587);
-define('MAIL_USERNAME', 'your_email@gmail.com');   // ← your Gmail
-define('MAIL_PASSWORD', 'your_app_password_here'); // ← Gmail App Password
-define('MAIL_FROM',     'your_email@gmail.com');   // ← sender address
+define('MAIL_HOST', 'smtp.gmail.com');
+define('MAIL_PORT', 587);
+define('MAIL_USERNAME', 'akhileshbhatt049@gmail.com');
+define('MAIL_PASSWORD', 'gahuunnidmbtdbax');
+define('MAIL_FROM', 'akhileshbhatt059@gmail.com');
 define('MAIL_FROM_NAME', 'LibraryMS');
 // ──────────────────────────────────────────────────────────────
 
@@ -36,7 +36,7 @@ define('MAIL_FROM_NAME', 'LibraryMS');
  */
 function sendMail(string $toEmail, string $toName, string $subject, string $htmlBody): bool
 {
-  $autoload = __DIR__ . '/../../../../vendor/autoload.php';
+  $autoload = __DIR__ . '/../../../vendor/autoload.php';
 
   // ── Use PHPMailer if Composer is installed ──────────────────
   if (file_exists($autoload)) {
@@ -44,12 +44,12 @@ function sendMail(string $toEmail, string $toName, string $subject, string $html
 
     $mail = new PHPMailer\PHPMailer\PHPMailer(true);
     $mail->isSMTP();
-    $mail->Host       = MAIL_HOST;
-    $mail->SMTPAuth   = true;
-    $mail->Username   = MAIL_USERNAME;
-    $mail->Password   = MAIL_PASSWORD;
+    $mail->Host = MAIL_HOST;
+    $mail->SMTPAuth = true;
+    $mail->Username = MAIL_USERNAME;
+    $mail->Password = MAIL_PASSWORD;
     $mail->SMTPSecure = PHPMailer\PHPMailer\PHPMailer::ENCRYPTION_STARTTLS;
-    $mail->Port       = MAIL_PORT;
+    $mail->Port = MAIL_PORT;
 
     $mail->setFrom(MAIL_FROM, MAIL_FROM_NAME);
     $mail->addAddress($toEmail, $toName);
@@ -57,7 +57,7 @@ function sendMail(string $toEmail, string $toName, string $subject, string $html
     $mail->isHTML(true);
     $mail->CharSet = 'UTF-8';
     $mail->Subject = $subject;
-    $mail->Body    = $htmlBody;
+    $mail->Body = $htmlBody;
     $mail->AltBody = strip_tags(str_replace(['<br>', '<br/>', '<br />'], "\n", $htmlBody));
 
     return $mail->send();
@@ -68,7 +68,7 @@ function sendMail(string $toEmail, string $toName, string $subject, string $html
   //   SMTP=smtp.gmail.com
   //   smtp_port=587
   //   sendmail_from=your_email@gmail.com
-  $headers  = "MIME-Version: 1.0\r\n";
+  $headers = "MIME-Version: 1.0\r\n";
   $headers .= "Content-type: text/html; charset=UTF-8\r\n";
   $headers .= "From: " . MAIL_FROM_NAME . " <" . MAIL_FROM . ">\r\n";
 
